@@ -458,7 +458,7 @@ export class HTMLElement extends Node {
 	get attributes() {
 		if (this._attrs)
 			return this._attrs;
-		this._attrs = {};
+		this._attrs = Object.create(null);
 		const attrs = this.rawAttributes;
 		for (const key in attrs) {
 			this._attrs[key] = decode(attrs[key]);
@@ -473,7 +473,7 @@ export class HTMLElement extends Node {
 	get rawAttributes() {
 		if (this._rawAttrs)
 			return this._rawAttrs;
-		const attrs = {} as RawAttributes;
+		const attrs = Object.create(null) as RawAttributes;
 		if (this.rawAttrs) {
 			const re = /\b([a-z][a-z0-9\-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|(\S+)))?/ig;
 			let match: RegExpExecArray;
@@ -621,42 +621,32 @@ export class Matcher {
 			const parts = matcher.split('.');
 			const tagName = parts[0];
 			const classes = parts.slice(1).sort();
-			let source = '"use strict";';
 			let function_name = 'f';
 			let attr_key = "";
 			let value = "";
 			if (tagName && tagName != '*') {
 				let matcher: RegExpMatchArray;
 				if (tagName[0] == '#') {
-					source += 'if (el.id != ' + JSON.stringify(tagName.substr(1)) + ') return false;';//1
 					function_name += '1';
 				}
 				//@ts-ignore 
-				else if (matcher = tagName.match(/^\[\s*(\S+)\s*(=|!=)\s*((((["'])([^\6]*)\6))|(\S*?))\]\s*/)) {
+				else if (matcher = tagName.match(/^\[\s*(\S+)\s*(=|!=)\s*(?:(["'])([^"']*)\3|(\S*?))\]\s*/)) {
 					attr_key = matcher[1];
-					let method = matcher[2];
+					const method = matcher[2];
 					if (method !== '=' && method !== '!=') {
 						throw new Error('Selector not supported, Expect [key${op}value].op must be =,!=');
 					}
-					if (method === '=') {
-						method = '==';
-					}
-					value = matcher[7] || matcher[8];
-
-					source += `let attrs = el.attributes;for (let key in attrs){const val = attrs[key]; if (key == "${attr_key}" && val == "${value}"){return true;}} return false;`;//2
+					value = matcher[4] || matcher[5];
 					function_name += '2';
 				} else {
-					source += 'if (el.tagName != ' + JSON.stringify(tagName) + ') return false;';//3
 					function_name += '3';
 				}
 			}
 			if (classes.length > 0) {
-				source += 'for (let cls = ' + JSON.stringify(classes) + ', i = 0; i < cls.length; i++) if (el.classNames.indexOf(cls[i]) === -1) return false;';//4
 				function_name += '4';
 			}
-			source += 'return true;';//5
 			function_name += '5';
-			let obj = {
+			const obj = {
 				//@ts-ignore
 				func: functionCache[function_name],
 				tagName: tagName || "",
@@ -664,7 +654,6 @@ export class Matcher {
 				attr_key: attr_key || "",
 				value: value || ""
 			}
-			source = source || "";
 			return pMatchFunctionCache[matcher] = obj as MatherFunction;
 		});
 	}
@@ -766,6 +755,8 @@ export function parse(data: string, options?: {
 	style?: boolean;
 	pre?: boolean;
 }) {
+	const markupPattern = new RegExp(kMarkupPattern.source, kMarkupPattern.flags);
+	const attributePattern = new RegExp(kAttributePattern.source, kAttributePattern.flags);
 	//@ts-ignore
 	const root = new HTMLElement(null, {});
 	let currentParent = root;
@@ -774,15 +765,15 @@ export function parse(data: string, options?: {
 	options = options || {} as any;
 	let match: RegExpExecArray;
 	//@ts-ignore
-	while (match = kMarkupPattern.exec(data)) {
+	while (match = markupPattern.exec(data)) {
 		if (lastTextPos > -1) {
-			if (lastTextPos + match[0].length < kMarkupPattern.lastIndex) {
+			if (lastTextPos + match[0].length < markupPattern.lastIndex) {
 				// if has content
-				const text = data.substring(lastTextPos, kMarkupPattern.lastIndex - match[0].length);
+				const text = data.substring(lastTextPos, markupPattern.lastIndex - match[0].length);
 				currentParent.appendChild(new TextNode(text));
 			}
 		}
-		lastTextPos = kMarkupPattern.lastIndex;
+		lastTextPos = markupPattern.lastIndex;
 		if (match[0][1] == '!') {
 			// this is a comment
 			continue;
@@ -792,8 +783,9 @@ export function parse(data: string, options?: {
 			match[2] = match[2].toLowerCase();
 		if (!match[1]) {
 			// not </ tags
-			let attrs = {};
-			for (let attMatch; attMatch = kAttributePattern.exec(match[3]);) {
+			const attrs = Object.create(null);
+			attributePattern.lastIndex = 0;
+			for (let attMatch; attMatch = attributePattern.exec(match[3]);) {
 				//@ts-ignore
 				attrs[attMatch[2]] = attMatch[4] || attMatch[5] || attMatch[6];
 			}
@@ -813,24 +805,24 @@ export function parse(data: string, options?: {
 			if (kBlockTextElements[match[2]]) {
 				// a little test to find next </script> or </style> ...
 				let closeMarkup = '</' + match[2] + '>';
-				let index = data.indexOf(closeMarkup, kMarkupPattern.lastIndex);
+				let index = data.indexOf(closeMarkup, markupPattern.lastIndex);
 				//@ts-ignore
 				if (options[match[2]]) {
 					let text: string;
 					if (index == -1) {
 						// there is no matching ending for the text element.
-						text = data.substr(kMarkupPattern.lastIndex);
+						text = data.substr(markupPattern.lastIndex);
 					} else {
-						text = data.substring(kMarkupPattern.lastIndex, index);
+						text = data.substring(markupPattern.lastIndex, index);
 					}
 					if (text.length > 0) {
 						currentParent.appendChild(new TextNode(text));
 					}
 				}
 				if (index == -1) {
-					lastTextPos = kMarkupPattern.lastIndex = data.length + 1;
+					lastTextPos = markupPattern.lastIndex = data.length + 1;
 				} else {
-					lastTextPos = kMarkupPattern.lastIndex = index + closeMarkup.length;
+					lastTextPos = markupPattern.lastIndex = index + closeMarkup.length;
 					match[1] = 'true';
 				}
 			}

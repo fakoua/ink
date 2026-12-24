@@ -6,8 +6,8 @@ version: 2
 jobs:
   build:
     docker:
-      # specify the version you desire here
-      - image: maxmcd/deno
+      # Official pinned Deno image
+      - image: denoland/deno:2.9.10
 
       # Specify service dependencies here if necessary
       # CircleCI maintains a library of pre-built images
@@ -18,4 +18,4 @@ jobs:
 
     steps:
       - checkout
-      - run: deno test -A
+      - run: deno test

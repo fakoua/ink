@@ -3,23 +3,28 @@ on:
   push:
     branches:
       - master
+  pull_request:
+    branches:
+      - master
+permissions:
+  contents: read
 jobs:
   build:
-    name: ${{ matrix.kind }} ${{ matrix.os }}
+    name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     if: "!contains(github.event.head_commit.message, '[skip ci]')"
     strategy:
       matrix:
-        os: [macOS-latest, ubuntu-latest, windows-latest]
-    env:
-      GH_ACTIONS: true
-      DENO_BUILD_MODE: release
-      V8_BINARY: true
+        os: [macos-latest, ubuntu-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v2
-      - name: Setup Deno
-        uses: denolib/setup-deno@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          deno-version: 1.x
+          persist-credentials: false
+      - name: Setup Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.x
+      - name: Type check
+        run: deno check mod.ts welcome.ts test.ts
       - name: Tests
-        run: deno test -A --unstable
+        run: deno test

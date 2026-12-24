@@ -1,6 +1,6 @@
 export {
-    assert,
-    assertEquals,
-    assertThrows,
-    assertThrowsAsync
-  } from "https://deno.land/std/testing/asserts.ts";
+  assert,
+  assertEquals,
+  assertRejects,
+  assertThrows,
+} from "jsr:@std/assert@1.0.19";

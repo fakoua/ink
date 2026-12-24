@@ -77,9 +77,8 @@ function processArgs(args) {
 }
 
 // CLI
-if (Deno.args.length === 1) {
-    let cmd = Deno.args[0]
-    cmd = cmd.replace("--", "").replace("-", "")
+if (import.meta.main && Deno.args.length === 1) {
+    const cmd = Deno.args[0].replace(/^-+/, "")
     if (cmd === "list") {
         list()
     }

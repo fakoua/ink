@@ -1,27 +1,29 @@
 export const rgbToAnsi = function (rgb: string): { r: number, g: number, b: number } {
     rgb = normalizeColorString(rgb)
-    const result = /^rgb\((\d+)\,(\d+)\,(\d+)\)$/i.exec(rgb);
-    return {
-        // @ts-ignore
-        r: parseInt(result[1], 10),
-        // @ts-ignore
-        g: parseInt(result[2], 10),
-        // @ts-ignore
-        b: parseInt(result[3], 10),
+    const result = /^rgb\((\d{1,3})\,(\d{1,3})\,(\d{1,3})\)$/i.exec(rgb);
+    if (!result) {
+        throw new Error(`Invalid RGB color string: ${rgb}`);
     }
+    const r = parseInt(result[1], 10);
+    const g = parseInt(result[2], 10);
+    const b = parseInt(result[3], 10);
+    if (r > 255 || g > 255 || b > 255) {
+        throw new Error(`RGB color values must be between 0 and 255: ${rgb}`);
+    }
+    return { r, g, b };
 }
 
 export const hexToAnsi = function (hex: string): { r: number, g: number, b: number } {
     hex = normalizeColorString(hex)
     const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-    return {
-        // @ts-ignore
-        r: parseInt(result[1], 16),
-        // @ts-ignore
-        g: parseInt(result[2], 16),
-        // @ts-ignore
-        b: parseInt(result[3], 16),
+    if (!result) {
+        throw new Error(`Invalid hex color string: ${hex}`);
     }
+    return {
+        r: parseInt(result[1], 16),
+        g: parseInt(result[2], 16),
+        b: parseInt(result[3], 16),
+    };
 }
 
 export const normalizeColorString = function (input: string): string {
@@ -77,8 +79,8 @@ export const tags = {
     "</bg-blue>": 49,
     "<bg-magenta>": 45,
     "</bg-magenta>": 49,
-    "<bg-cyan>": 40,
-    "</bg-cyan>": 46,
+    "<bg-cyan>": 46,
+    "</bg-cyan>": 49,
     "<bg-white>": 47,
     "</bg-white>": 49,
 }
