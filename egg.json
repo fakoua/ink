@@ -5,7 +5,7 @@
     "files": [
         "./htmlToAnsi.ts",
         "./imageToAnsi.ts",
-        "./LICENSE.ts",
+        "./LICENSE",
         "./mod.ts",
         "./mod_test.ts",
         "./README.md",

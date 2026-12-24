@@ -1,4 +1,4 @@
-import {  assertEquals } from "./test_deps.ts"
+import { assertEquals, assertThrows } from "./test_deps.ts"
 import * as utils from "./utils.ts"
 
 Deno.test("test_utils_hexToAnsi", function () {
@@ -26,6 +26,12 @@ Deno.test("test_utils_rgbLoop", function () {
         const rgbReal = {r: r, g: 0, b: 0}
         assertEquals(rgbCalculated, rgbReal)
     }
+})
+
+Deno.test("test_utils_invalid_colors", function () {
+    assertThrows(() => utils.hexToAnsi("invalid"))
+    assertThrows(() => utils.rgbToAnsi("rgb(999,0,0)"))
+    assertThrows(() => utils.rgbToAnsi("not-a-color"))
 })
 
 Deno.test("test_util_normalizeColorString", function () {
